@@ -507,6 +507,71 @@ func enter_location(loc: Dictionary) -> void:
 		get_tree().change_scene_to_file("res://scenes/town.tscn")
 
 
+# --- 城中人物 town NPCs ---------------------------------------------------------------
+## Deterministic per place: shop keepers (one per building) plus wandering townsfolk.
+const NPC_SURNAMES := ["李", "王", "张", "赵", "陈", "林", "苏", "沈", "顾", "陆", "萧", "温", "柳", "秦", "叶", "孟"]
+const NPC_GIVEN := ["青", "远", "明", "若", "云", "安", "晚", "子衡", "清风", "小满", "长歌", "寒", "墨", "知秋", "念", "惊鸿", "伯言", "二丫"]
+const NPC_ROLES := {
+	"散修": "四处游历的散修，常在城中歇脚打听妖兽的消息。",
+	"镖师": "走镖为生，一身横练功夫，对郊野的路熟得很。",
+	"猎户": "靠猎妖兽皮毛换钱，说起哪里的墨狼最多头头是道。",
+	"书生": "进城赶考的书生，对修行一窍不通，却爱听江湖传闻。",
+	"货郎": "挑着担子走街串巷，什么针头线脑都卖。",
+	"剑客": "背剑独行的年轻剑客，据说在找一柄传说中的古剑。",
+	"药童": "替药铺采药的小童，认得郊野里每一株灵草。",
+}
+const NPC_KEEPERS := {
+	"treasure_pavilion": ["藏宝阁掌柜", "笑眯眯的掌柜，眼光毒辣，一眼就能看出妖核成色。", 2],
+	"pill_tower": ["丹塔丹师", "须发皆白的炼丹师，丹炉里常年飘着药香。", 3],
+	"inn": ["客栈掌柜", "八面玲珑的掌柜，静室收拾得一尘不染。", 1],
+	"herb_shop": ["药铺郎中", "乡间郎中，收药材从不压价。", 1],
+}
+var _npc_cache := {}
+
+
+func town_npcs(place_id: String) -> Array:
+	if _npc_cache.has(place_id):
+		return _npc_cache[place_id]
+	var loc := location(place_id)
+	var tier: int = loc.get("tier", 0)
+	var is_city: bool = loc.get("type", "") == "city"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(place_id) * 31 + 7
+	var out: Array = []
+	var hues := [InkBatch.OCHRE, InkBatch.CELADON, InkBatch.INDIGO, InkBatch.PINK, InkBatch.WHITE]
+	var used_names := {}
+	var mk := func(role: String, bio: String, realm_i: int, armed: bool, keeper: String) -> Dictionary:
+		var nm := ""
+		while nm == "" or used_names.has(nm):
+			nm = NPC_SURNAMES[rng.randi() % NPC_SURNAMES.size()] + NPC_GIVEN[rng.randi() % NPC_GIVEN.size()]
+		used_names[nm] = true
+		return {"name": nm, "role": role, "bio": bio, "realm": clampi(realm_i, 0, GameData.REGION_MAX_REALM),
+			"stage": rng.randi() % 3, "robe": hues[rng.randi() % hues.size()], "sash": hues[rng.randi() % hues.size()],
+			"hat": rng.randf() < 0.4, "armed": armed, "keeper": keeper}
+	for b in (GameData.CITY_BUILDINGS if is_city else GameData.VILLAGE_BUILDINGS):
+		var k: Array = NPC_KEEPERS[b]
+		out.append(mk.call(k[0], k[1], tier + int(k[2]) - 1 + rng.randi() % 2, false, b))
+	var roles := NPC_ROLES.keys()
+	for i in (5 if is_city else 3):
+		var role: String = roles[rng.randi() % roles.size()]
+		var fighter: bool = role in ["散修", "镖师", "剑客", "猎户"]
+		out.append(mk.call(role, NPC_ROLES[role], (tier + rng.randi() % 2) if fighter else 0, fighter, ""))
+	_npc_cache[place_id] = out
+	return out
+
+
+## Stats an NPC would have at their realm/stage (same rules as the player).
+func npc_stats(n: Dictionary) -> Dictionary:
+	var r: Dictionary = GameData.REALMS[n.realm]
+	var nx: Dictionary = GameData.REALMS[mini(n.realm + 1, GameData.REALMS.size() - 1)]
+	var k: float = STAGE_GAIN * n.stage
+	return {"hp": int(r.hp + (nx.hp - r.hp) * k), "atk": int(r.atk + (nx.atk - r.atk) * k)}
+
+
+func npc_title(n: Dictionary) -> String:
+	return "%s境%s" % [GameData.REALMS[n.realm].name, STAGE_NAMES[n.stage]]
+
+
 func location(id: String) -> Dictionary:
 	for l in GameData.LOCATIONS:
 		if l.id == id:

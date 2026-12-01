@@ -52,14 +52,14 @@ var cd_qi := 0.0
 var radius := 20.0
 # 战斗资源 combat resources
 const MOMENTUM_MAX := 20
-const SHIELD_MAX := 5
-const SHIELD_PER := 0.10
+const SHIELD_CAP := 0.6     # 护盾 can hold at most 60% of max hp
 var momentum := 0        # 势: chain-fist hits; released by the ultimate
 var momentum_t := 0.0    # seconds since last gain
-var shield := 0          # 护体: heavy-fist hits; each stack reduces damage taken
+var shield := 0.0        # 护盾 points (heavy fist): soaks damage 1:1 before hp
 var shield_t := 0.0
 var last_hit_dmg := 0.0
 var last_hit_shielded := false
+var last_hit_absorbed := 0.0
 var _decay := 0.0
 
 
@@ -248,8 +248,12 @@ func add_momentum(n: int) -> void:
 	momentum_t = 0.0
 
 
-func add_shield(n: int) -> void:
-	shield = mini(SHIELD_MAX, shield + n)
+func shield_cap() -> float:
+	return max_hp * SHIELD_CAP
+
+
+func add_shield(points: float) -> void:
+	shield = minf(shield_cap(), shield + points)
 	shield_t = 0.0
 
 
@@ -262,8 +266,8 @@ func _tick_resources(delta: float) -> void:
 		_decay = 0.0
 		if momentum > 0 and momentum_t > 3.0:
 			momentum -= 1
-		if shield > 0 and shield_t > 5.0 and fmod(shield_t, 1.0) < 0.5:
-			shield -= 1
+		if shield > 0.0 and shield_t > 5.0:
+			shield = maxf(0.0, shield - shield_cap() * 0.05)   # fades 10% of the cap per second
 
 
 ## 身法 on Space. `toward` = direction to the mouse (used by movement arts that dash at the cursor).
@@ -320,10 +324,11 @@ func try_burst() -> void:
 func take_hit(dmg: float, dir: Vector2) -> bool:
 	if invuln > 0.0:
 		return false
-	last_hit_shielded = shield > 0
-	if shield > 0:
-		dmg *= 1.0 - SHIELD_PER * shield   # 护体 offsets damage proportionally, then one layer breaks
-		shield -= 1
+	# 护盾 is spent first, one point of shield per point of damage
+	last_hit_absorbed = minf(shield, dmg)
+	last_hit_shielded = last_hit_absorbed > 0.0
+	shield -= last_hit_absorbed
+	dmg -= last_hit_absorbed
 	last_hit_dmg = dmg
 	hp -= dmg
 	invuln = 0.6

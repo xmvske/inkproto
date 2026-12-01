@@ -76,15 +76,15 @@ func _ready() -> void:
 		gr.seed_i = rng.randi()
 		gr.position = Vector2(rng.randf_range(60, width - 60), rng.randf_range(PLAZA_TOP + 40, PLAZA_BOTTOM + 40))
 		world.add_child(gr)
-	# villagers
-	for k in (5 if is_town else 3):
+	# townsfolk: the wandering NPCs from GS.town_npcs (shop keepers stay inside their buildings)
+	for prof in GS.town_npcs(loc.id).filter(func(q): return q.keeper == ""):
 		var n := Player.new()
 		n.display = true
-		n.armed = false
+		n.armed = prof.armed
 		n.base_scale = 1.35
-		n.hat = k % 2 == 0
-		n.robe_hue = [InkBatch.OCHRE, InkBatch.CELADON, InkBatch.INDIGO, InkBatch.PINK][k % 4]
-		n.sash_hue = [InkBatch.INDIGO, InkBatch.OCHRE, InkBatch.CELADON][k % 3]
+		n.hat = prof.hat
+		n.robe_hue = prof.robe
+		n.sash_hue = prof.sash
 		n.position = Vector2(rng.randf_range(200, width - 200), rng.randf_range(PLAZA_TOP + 40, PLAZA_BOTTOM))
 		world.add_child(n)
 		npcs.append({"n": n, "target": n.position, "wait": rng.randf_range(0, 3)})
@@ -113,6 +113,10 @@ func _ready() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	prompt = UIKit.prompt(hud, 610)
 	UIKit.world_label(hud, "WASD 移动    E 进入 / 离开    C 角色    Tab 画风", Vector2(20, 684), 15, false)
+	# 城中人物 strip (top centre) + expand / detail popups
+	var npc_panel := NpcPanel.new()
+	npc_panel.place_id = loc.id
+	hud.add_child(npc_panel)
 	menu = PlayerMenu.new()
 	add_child(menu)
 	shop = ShopUI.new()

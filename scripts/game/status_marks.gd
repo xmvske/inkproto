@@ -42,17 +42,22 @@ func _draw() -> void:
 	var p: Player = game.player
 	if p == null:
 		return
-	# 护体: segments of a jade-ink ring around the feet, one per layer
-	if p.shield > 0:
+	# 护盾: a jade ring at the feet whose arc length shows how full the shield is
+	if p.shield > 0.0:
 		var c := p.position + Vector2(0, -4)
-		var seg := TAU / p.SHIELD_MAX
-		for i in p.shield:
-			var a0 := -PI * 0.5 + i * seg + 0.12 + t * 0.6
-			var pts := PackedVector2Array()
-			for k in 9:
-				var a := a0 + (seg - 0.24) * k / 8.0
-				pts.push_back(c + Vector2(cos(a) * 50.0, sin(a) * 20.0))
-			draw_polyline(pts, Color(JADE, 0.9), 5.0, true)
+		var frac := clampf(p.shield / maxf(1.0, p.shield_cap()), 0.0, 1.0)
+		var pts := PackedVector2Array()
+		var a0 := -PI * 0.5 + t * 0.8
+		for k in 41:
+			var a := a0 + TAU * frac * k / 40.0
+			pts.push_back(c + Vector2(cos(a) * 50.0, sin(a) * 20.0))
+		draw_polyline(pts, Color(JADE, 0.9), 5.0, true)
+		# faint full-circle guide
+		var guide := PackedVector2Array()
+		for k in 41:
+			var a := TAU * k / 40.0
+			guide.push_back(c + Vector2(cos(a) * 50.0, sin(a) * 20.0))
+		draw_polyline(guide, Color(JADE, 0.2), 2.0, true)
 	# 势: ink pips arched over the head, turning cinnabar as they build up
 	if p.momentum > 0:
 		var head := p.position + Vector2(0, -150)

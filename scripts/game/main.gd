@@ -337,6 +337,8 @@ func _process(delta: float) -> void:
 	# reticle while fighting; brush pointer over the skill bar or when a menu pauses the game
 	Cursors.apply("pointer" if combat_bar.hovering() or leaving else "aim")
 	hud.refresh(player.qi / player.max_qi)
+	if player.shield > 0.0:
+		hud.hp_l.text += "  ·  盾 %d" % int(ceil(player.shield))
 	var wv := "第 %d / %d 波" % [mini(wave, zone_waves.size()), zone_waves.size()]
 	info_label.text = "%s · %s    斩妖 %d" % [zone_name, wv, kills]
 	if GS.post_mat:
@@ -511,7 +513,11 @@ func on_player_fist(combo: int) -> void:
 			"chain":
 				player.add_momentum(2 if combo == 3 else 1)
 			_:
-				player.add_shield(1)
+				# 护盾: each landed hit has a chance (certain on the 3rd blow) to add N shield points
+				if randf() < float(m.get("shield_chance", 0.5)) or combo == 3:
+					var pts := roundf(player.atk * float(m.get("shield_gain", 1.0)))
+					player.add_shield(pts)
+					popup(player.position + Vector2(-24, -150), "护盾 +%d" % int(pts), UIKit.JADE, 16)
 		GS.sfx("fist_hit", 0.0 if combo < 3 else 2.0, 0.06, 1.0 if combo < 3 else 0.85)
 		hitstop(0.06 if combo < 3 else 0.1)
 		shake = maxf(shake, 6.0 if combo < 3 else 11.0)
@@ -642,7 +648,9 @@ func on_enemy_hits_player(e: InkBeast) -> void:
 
 
 func _hurt_text() -> String:
-	return "-%d" % int(round(player.last_hit_dmg)) + ("  护体" if player.last_hit_shielded else "")
+	if player.last_hit_shielded and player.last_hit_dmg <= 0.0:
+		return "护盾 -%d" % int(round(player.last_hit_absorbed))
+	return "-%d" % int(round(player.last_hit_dmg)) + (("  护盾 -%d" % int(round(player.last_hit_absorbed))) if player.last_hit_shielded else "")
 
 
 func _player_down() -> void:

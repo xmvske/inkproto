@@ -8,3 +8,4 @@ res://scripts/actors/ink_beast.gd
 res://scripts/map/map_painter.gd
 res://scripts/map/world_map.gd
 res://scripts/ui/combat_bar.gd
+res://scripts/game/status_marks.gd

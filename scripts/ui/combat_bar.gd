@@ -236,9 +236,9 @@ func _tip_lines(c: Control) -> Array:
 				out.append(["连拳命中积蓄 · 至多 %d 层" % p.MOMENTUM_MAX, 13, RED])
 				out.append(["施展绝技时【释放】全部势：每层追加 0.5 倍攻击伤害（当前 +%d），并扩大范围。3 秒不命中开始消散。" % roundi(p.atk * 0.5 * p.momentum), 14, INK])
 			"shield":
-				out.append(["护体 ×%d" % p.shield, 24, JADE, true])
-				out.append(["重拳命中叠加 · 至多 %d 层" % p.SHIELD_MAX, 13, RED])
-				out.append(["受到伤害按比例减免 %d%%，每受一击破去一层。5 秒不命中开始消退。" % int(p.shield * p.SHIELD_PER * 100.0), 14, INK])
+				out.append(["护盾 %d / %d" % [int(p.shield), int(p.shield_cap())], 24, JADE, true])
+				out.append(["重拳命中几率获得 · 至多气血的 60%", 13, RED])
+				out.append(["受到伤害时先扣护盾，一点护盾抵消一点伤害。5 秒没有获得新护盾就开始消退。", 14, INK])
 			"blood":
 				out.append(["血印", 24, CRIMSON, true])
 				out.append(["刀法命中几率留下 · 每目标至多 3 层", 13, RED])
@@ -452,8 +452,8 @@ class Chip extends Control:
 				max_stacks = p.MOMENTUM_MAX
 				timer = clampf(1.0 - p.momentum_t / 3.0, 0.0, 1.0)
 			"shield":
-				stacks = p.shield
-				max_stacks = p.SHIELD_MAX
+				stacks = int(ceil(p.shield))
+				max_stacks = int(p.shield_cap())
 				timer = clampf(1.0 - p.shield_t / 5.0, 0.0, 1.0)
 			"blood":
 				stacks = 0
@@ -481,7 +481,7 @@ class Chip extends Control:
 		var c := size * 0.5
 		var r := size.x * 0.5 - 3.0
 		var col: Color = {"momentum": Color(0.62, 0.08, 0.1), "shield": UIKit.JADE, "blood": Color(0.7, 0.1, 0.1)}[kind]
-		var glyph: String = {"momentum": "势", "shield": "护", "blood": "血"}[kind]
+		var glyph: String = {"momentum": "势", "shield": "盾", "blood": "血"}[kind]
 		var full := stacks >= max_stacks
 		draw_circle(c + Vector2(0, 2), r + 1.0, Color(0, 0, 0, 0.12))
 		draw_circle(c, r, UIKit.PAPER)
