@@ -1,0 +1,10 @@
+res://scripts/actors/player.gd
+res://scripts/game/data.gd
+res://scripts/game/game_state.gd
+res://scripts/ink/ink_node.gd
+res://scripts/ui/player_menu.gd
+res://scripts/ui/ui_kit.gd
+res://scripts/actors/ink_beast.gd
+res://scripts/map/map_painter.gd
+res://scripts/map/world_map.gd
+res://scripts/ui/combat_bar.gd
